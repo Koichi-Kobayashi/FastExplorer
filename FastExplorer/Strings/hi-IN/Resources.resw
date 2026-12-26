@@ -1265,6 +1265,8 @@ Ctrl+C, X, V: कॉपी, कट, पेस्ट / Ctrl+Z, Y: पूर्व
   <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/सेकंड</value></data>
   <data name="ArchiveProgressTime" xml:space="preserve"><value>बीता समय {0} · शेष समय {1}</value></data>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>साथ दी गई 7-Zip लाइब्रेरी लोड नहीं की जा सकी।</value></data>
+  <data name="SidebarSettingsTitle" xml:space="preserve"><value>साइडबार</value></data>
+  <data name="PaneToggleOnEmptySpace" xml:space="preserve"><value>साइडबार को खोलने या बंद करने के लिए खाली जगह पर क्लिक करें</value></data>
   <data name="TouchpadSettingsTitle" xml:space="preserve"><value>टचपैड</value></data>
   <data name="TouchpadHistorySwipe" xml:space="preserve"><value>दो उँगलियों से स्वाइप करके पीछे या आगे जाएँ</value></data>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>प्रिसीज़न टचपैड पर पीछे जाने के लिए दाईं ओर और आगे जाने के लिए बाईं ओर स्वाइप करें।</value></data>

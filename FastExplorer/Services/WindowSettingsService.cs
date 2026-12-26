@@ -215,6 +215,15 @@ namespace FastExplorer.Services
         public event EventHandler? BackgroundTabRefreshChanged;
         public event EventHandler? KeepRunningInBackgroundChanged;
         public event EventHandler? TouchpadHistorySwipeChanged;
+        public event EventHandler? PaneToggleOnEmptySpaceChanged;
+
+        public void SetPaneToggleOnEmptySpace(bool enabled)
+        {
+            if (_settings.IsPaneToggleOnEmptySpaceEnabled == enabled) return;
+            _settings.IsPaneToggleOnEmptySpaceEnabled = enabled;
+            SaveSettings(_settings);
+            PaneToggleOnEmptySpaceChanged?.Invoke(this, EventArgs.Empty);
+        }
 
         public void SetTouchpadHistorySwipe(bool enabled)
         {
@@ -641,6 +650,8 @@ namespace FastExplorer.Services
         /// true: 開いている、false: 閉じている。
         /// </summary>
         public bool IsNavigationPaneOpen { get; set; } = true;
+
+        public bool IsPaneToggleOnEmptySpaceEnabled { get; set; }
 
         #endregion
     }

@@ -1265,6 +1265,8 @@ Diese Aktion kann nicht rückgängig gemacht werden.</value>
   <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/s</value></data>
   <data name="ArchiveProgressTime" xml:space="preserve"><value>Vergangen {0} · Verbleibend {1}</value></data>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Die mitgelieferte 7-Zip-Bibliothek konnte nicht geladen werden.</value></data>
+  <data name="SidebarSettingsTitle" xml:space="preserve"><value>Seitenleiste</value></data>
+  <data name="PaneToggleOnEmptySpace" xml:space="preserve"><value>Seitenleiste durch Klick auf eine freie Fläche ein- oder ausklappen</value></data>
   <data name="TouchpadSettingsTitle" xml:space="preserve"><value>Touchpad</value></data>
   <data name="TouchpadHistorySwipe" xml:space="preserve"><value>Mit zwei Fingern zurück und vorwärts navigieren</value></data>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>Wischen Sie auf einem Präzisionstouchpad nach rechts, um zurückzugehen, oder nach links, um vorwärtszugehen.</value></data>

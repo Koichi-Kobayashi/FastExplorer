@@ -1265,6 +1265,8 @@ Ctrl+C, X, V：复制、剪切、粘贴 / Ctrl+Z, Y：撤销、重做
   <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/秒</value></data>
   <data name="ArchiveProgressTime" xml:space="preserve"><value>已用时 {0} · 剩余 {1}</value></data>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>无法加载随附的 7-Zip 库。</value></data>
+  <data name="SidebarSettingsTitle" xml:space="preserve"><value>侧边栏</value></data>
+  <data name="PaneToggleOnEmptySpace" xml:space="preserve"><value>点击空白处展开或折叠侧边栏</value></data>
   <data name="TouchpadSettingsTitle" xml:space="preserve"><value>触摸板</value></data>
   <data name="TouchpadHistorySwipe" xml:space="preserve"><value>双指滑动以返回或前进</value></data>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>在精确式触摸板上，双指向右滑动可返回，向左滑动可前进。</value></data>

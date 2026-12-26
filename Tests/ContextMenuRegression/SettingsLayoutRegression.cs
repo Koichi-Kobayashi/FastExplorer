@@ -38,6 +38,7 @@ internal static class SettingsLayoutRegression
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ThemesDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" Theme=\"" + theme + "\" />"));
                 app.Resources.MergedDictionaries.Add((ResourceDictionary)XamlReader.Parse("<ui:ControlsDictionary xmlns:ui=\"clr-namespace:Wpf.Ui.Markup;assembly=Wpf.Ui\" />"));
                 app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/FastExplorer;component/Resources/ControlAnimationStyles.xaml") });
+                app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("pack://application:,,,/FastExplorer;component/Resources/DialogStyles.xaml") });
                 // 旧罫線色とほぼ同じグレーのカラーテーマを実画面にも適用する。
                 if (theme == "Light") app.Resources[backgroundKey] = new SolidColorBrush(Color.FromRgb(225, 225, 225));
                 else app.Resources.Remove(backgroundKey);
@@ -50,8 +51,8 @@ internal static class SettingsLayoutRegression
                     assert(frame.Content is GeneralSettingsPage, "Settings must start on General.");
                     assert(window.FindName("TagsNavItem") != null && window.FindName("OtherNavItem") == null, "Tags remain available and the empty Other category is removed.");
                     var pages = new (string Name, Type Type, int Sections)[] {
-                        ("General", typeof(GeneralSettingsPage), 2), ("Appearance", typeof(AppearanceSettingsPage), 5),
-                        ("FileList", typeof(FileListSettingsPage), 6), ("Home", typeof(HomeSettingsPage), 3),
+                        ("General", typeof(GeneralSettingsPage), 4), ("Appearance", typeof(AppearanceSettingsPage), 5),
+                        ("FileList", typeof(FileListSettingsPage), 8), ("Home", typeof(HomeSettingsPage), 3),
                         ("ContextMenu", typeof(ContextMenuSettingsPage), 2), ("About", typeof(AboutSettingsPage), 2)
                     };
                     foreach (var (name, type, sections) in pages)

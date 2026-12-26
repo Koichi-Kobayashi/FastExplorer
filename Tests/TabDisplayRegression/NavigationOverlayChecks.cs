@@ -1,3 +1,4 @@
+using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
@@ -6,6 +7,8 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using FastExplorer.Models;
 using FastExplorer.Services;
+using FastExplorer.ViewModels.Pages;
+using FastExplorer.Views.Pages.SettingsPage;
 using Wpf.Ui.Controls;
 
 internal static partial class Program
@@ -78,9 +81,12 @@ internal static partial class Program
                 typeof(FastExplorer.ViewModels.Windows.MainWindowViewModel));
         SetField(vm, "_menuItems", new System.Collections.ObjectModel.ObservableCollection<object>());
         SetField(vm, "_footerMenuItems", new System.Collections.ObjectModel.ObservableCollection<object>());
-        var settings = (WindowSettingsService)FastExplorer.App.Services.GetService(typeof(WindowSettingsService))!;
-        foreach (var isOpen in new[] { false, true })
+        var shared = (WindowSettingsService)FastExplorer.App.Services.GetService(typeof(WindowSettingsService))!;
+        var settingsFile = Path.ChangeExtension((string)GetField(shared, "_settingsFilePath")!, "sidebar.json");
+        File.WriteAllText(settingsFile, "{}");
+        foreach (var (isOpen, toggleEnabled) in new[] { (true, false), (false, true) })
         {
+            var settings = new WindowSettingsService(settingsFile);
             settings.GetSettings().IsNavigationPaneOpen = isOpen;
             // Run the production constructor and compiled MainWindow BAML. The
             // control-only tests cannot detect XAML event-delegate failures.
@@ -92,7 +98,17 @@ internal static partial class Program
             var navigation = (Wpf.Ui.Controls.NavigationView)window.FindName("RootNavigation");
             Assert(navigation != null && navigation.IsPaneOpen == isOpen,
                 $"{theme}: MainWindow BAML loads and restores pane state before Show (open={isOpen})");
-            navigation!.IsPaneOpen = !isOpen;
+            var page = new GeneralSettingsPage(new SettingsViewModel(settings));
+            var toggle = (ToggleSwitch)page.FindName("PaneToggleOnEmptySpaceToggle");
+            Assert(toggle.IsChecked == toggleEnabled && navigation!.IsPaneToggleOnEmptySpaceEnabled == toggleEnabled,
+                $"{theme}: Empty-space clicks default to off and follow the saved preference on startup");
+            toggle.SetCurrentValue(ToggleSwitch.IsCheckedProperty, !toggleEnabled);
+            Pump();
+            Assert(navigation!.IsPaneToggleOnEmptySpaceEnabled == !toggleEnabled && navigation.IsPaneOpen == isOpen,
+                $"{theme}: Changing empty-space clicks takes effect immediately without moving the pane");
+            Assert(new WindowSettingsService(settingsFile).GetSettings().IsPaneToggleOnEmptySpaceEnabled == !toggleEnabled,
+                $"{theme}: The empty-space click preference persists");
+            navigation.IsPaneOpen = !isOpen;
             Assert(settings.GetSettings().IsNavigationPaneOpen == !isOpen,
                 $"{theme}: MainWindow pane events remain connected after XAML loading");
             // MainWindow.OnClosed shuts down the application. Keep these unshown

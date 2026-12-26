@@ -137,6 +137,8 @@ public partial class MainWindow : INavigationWindow
 
         // 初回のテンプレート適用・描画より前に、保存された開閉状態を復元する。
         var navSettings = _windowSettingsService.GetSettings();
+        RootNavigation.IsPaneToggleOnEmptySpaceEnabled = navSettings.IsPaneToggleOnEmptySpaceEnabled;
+        _windowSettingsService.PaneToggleOnEmptySpaceChanged += OnPaneToggleOnEmptySpaceChanged;
         _isPaneOpenedOrClosedFromCode = true;
         try
         {
@@ -702,6 +704,7 @@ public partial class MainWindow : INavigationWindow
     protected override void OnClosed(EventArgs e)
     {
         _windowSettingsService.TouchpadHistorySwipeChanged -= OnTouchpadHistorySwipeChanged;
+        _windowSettingsService.PaneToggleOnEmptySpaceChanged -= OnPaneToggleOnEmptySpaceChanged;
         CancelTouchpadHistorySwipe();
         CutClipboardState.Current.Dispose();
         (Application.Current as App)?.PrepareForExit();
@@ -1181,6 +1184,9 @@ public partial class MainWindow : INavigationWindow
         var pathToNavigate = tag == HomeTag ? string.Empty : tag;
         ViewModel.NavigateToPathInActivePane(pathToNavigate);
     }
+
+    private void OnPaneToggleOnEmptySpaceChanged(object? sender, EventArgs e) =>
+        RootNavigation.IsPaneToggleOnEmptySpaceEnabled = _windowSettingsService.GetSettings().IsPaneToggleOnEmptySpaceEnabled;
 
     /// <summary>
     /// NavigationViewのペインが開かれたときに呼び出されます

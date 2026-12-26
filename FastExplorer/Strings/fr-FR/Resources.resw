@@ -1265,6 +1265,8 @@ Cette action est irréversible.</value>
   <data name="ArchiveProgressPerSecond" xml:space="preserve"><value>{0}/s</value></data>
   <data name="ArchiveProgressTime" xml:space="preserve"><value>Écoulé {0} · Restant {1}</value></data>
   <data name="ArchiveBundledZipUnavailable" xml:space="preserve"><value>Impossible de charger la bibliothèque 7-Zip fournie.</value></data>
+  <data name="SidebarSettingsTitle" xml:space="preserve"><value>Barre latérale</value></data>
+  <data name="PaneToggleOnEmptySpace" xml:space="preserve"><value>Cliquer dans un espace vide pour ouvrir ou fermer la barre latérale</value></data>
   <data name="TouchpadSettingsTitle" xml:space="preserve"><value>Pavé tactile</value></data>
   <data name="TouchpadHistorySwipe" xml:space="preserve"><value>Reculer et avancer d’un balayage à deux doigts</value></data>
   <data name="TouchpadHistorySwipeDescription" xml:space="preserve"><value>Sur un pavé tactile de précision, balayez vers la droite pour revenir en arrière ou vers la gauche pour avancer.</value></data>

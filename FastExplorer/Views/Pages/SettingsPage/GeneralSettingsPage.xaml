@@ -69,6 +69,15 @@
       </HeaderedContentControl>
       <HeaderedContentControl
         Style="{StaticResource SettingsSectionStyle}"
+        Header="{localization:LocalizationHelperExtension SidebarSettingsTitle}">
+        <ui:ToggleSwitch
+          x:Name="PaneToggleOnEmptySpaceToggle"
+          Margin="0"
+          Content="{localization:LocalizationHelperExtension PaneToggleOnEmptySpace}"
+          IsChecked="{Binding ViewModel.IsPaneToggleOnEmptySpaceEnabled, Mode=TwoWay}" />
+      </HeaderedContentControl>
+      <HeaderedContentControl
+        Style="{StaticResource SettingsSectionStyle}"
         Header="{localization:LocalizationHelperExtension TouchpadSettingsTitle}">
         <StackPanel>
           <ui:ToggleSwitch
