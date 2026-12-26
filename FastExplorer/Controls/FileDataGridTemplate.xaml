@@ -54,6 +54,7 @@
       <DataTrigger Binding="{Binding Path=(helpers:DetailsColumnBehavior.Enabled), RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="True">
         <Setter TargetName="HeaderSurface" Property="Background" Value="{DynamicResource FileDetailsHeaderBackgroundBrush}" />
         <Setter TargetName="HeaderBorder" Property="Background" Value="Transparent" />
+        <Setter TargetName="ColumnSeparator" Property="Opacity" Value="1" />
       </DataTrigger>
       <DataTrigger Binding="{Binding GridLinesVisibility, RelativeSource={RelativeSource AncestorType=DataGrid}}" Value="Vertical">
         <Setter TargetName="ColumnSeparator" Property="Opacity" Value="1" />

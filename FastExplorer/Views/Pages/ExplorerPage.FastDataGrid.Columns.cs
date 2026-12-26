@@ -38,9 +38,8 @@ public partial class ExplorerPage
 
         private static void SetDetailsGridLines(FastGrid fastGrid, ExplorerViewModel model)
         {
-            var visibility = model.DetailsGridLinesVisibility;
-            fastGrid.GridLinesVisibility = visibility;
-            fastGrid.ShowHeaderColumnSeparators = visibility is DataGridGridLinesVisibility.Vertical or DataGridGridLinesVisibility.All;
+            fastGrid.GridLinesVisibility = model.DetailsGridLinesVisibility;
+            fastGrid.ShowHeaderColumnSeparators = true;
         }
 
         internal static void UpdateDetailsSortIndicator(FastGrid fastGrid, ExplorerViewModel model)

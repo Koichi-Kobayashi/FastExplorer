@@ -120,8 +120,8 @@ internal static partial class Program
                 service.SetGridLines(horizontal, vertical);
                 Pump();
                 Assert(grid.GridLinesVisibility == expected, $"{layout}: detail grid reacts immediately to {expected}");
-                Assert(separator.Opacity == (vertical ? 1 : 0) && separator.Visibility == header.SeparatorVisibility,
-                    $"{layout}/{expected}: header separators follow the vertical grid lines setting");
+                Assert(separator.Opacity == 1 && separator.Visibility == Visibility.Visible,
+                    $"{layout}/{expected}: header separators remain visible for every grid line setting");
                 Assert(border.BorderThickness == new Thickness(0, 0, 0, 1),
                     $"{layout}/{expected}: the bottom border is independent of vertical separators");
             }

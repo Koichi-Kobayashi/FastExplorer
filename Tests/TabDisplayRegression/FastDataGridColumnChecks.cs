@@ -46,8 +46,8 @@ internal static partial class Program
             {
                 service.SetGridLines(horizontal, vertical);
                 Pump();
-                Assert(Equals(Property("GridLinesVisibility"), expected) && Equals(Property("ShowHeaderColumnSeparators"), vertical),
-                    "The detail grid reflects both existing line settings.");
+                Assert(Equals(Property("GridLinesVisibility"), expected) && Equals(Property("ShowHeaderColumnSeparators"), true),
+                    "Header separators remain visible while detail rows follow the grid line settings.");
             }
         }
         finally { service.SetGridLines(previousLines.Item1, previousLines.Item2); }
