@@ -30,7 +30,7 @@ public partial class ExplorerViewModel
     private bool _initialAppendFilterDirty;
 
     private async Task<(IEnumerable<FileSystemItem> Items, bool NameOrdered)> LoadDirectoryItemsAsync(
-        string path, CancellationToken ct, bool forceRefresh, bool orderByName)
+        string path, CancellationToken ct, bool forceRefresh, bool orderByName, PendingDirectoryWatch? pending)
     {
         if (!forceRefresh && StartupDirectoryPrefetch.Shared.TryTake(path, out var prefetch))
         {
@@ -41,12 +41,17 @@ public partial class ExplorerViewModel
                 _ = prefetch!.ContinueWith(task => task.Result?.Dispose(), TaskScheduler.Default);
                 throw;
             }
+            if (snapshot != null) pending?.Start(path);
             var items = snapshot?.TakeItemsIfUnchanged();
             if (items != null) return (items, true);
         }
-        var rows = await Task.Run(() => orderByName
-            ? _fileSystemService.GetItems(path, throwOnError: true, ct)
-            : _fileSystemService.EnumerateDirectory(path, throwOnError: true, ct), ct);
+        var rows = await Task.Run(() =>
+        {
+            pending?.Start(path);
+            return orderByName
+                ? _fileSystemService.GetItems(path, throwOnError: true, ct)
+                : _fileSystemService.EnumerateDirectory(path, throwOnError: true, ct);
+        }, ct);
         return (rows, orderByName);
     }
 

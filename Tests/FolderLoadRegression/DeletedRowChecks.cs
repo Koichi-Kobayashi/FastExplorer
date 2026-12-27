@@ -12,7 +12,12 @@ internal static partial class Program
     private static void CheckDeletedRows(Action<string, Action> audit, WindowSettingsService settings)
     {
         foreach (bool asynchronous in new[] { false, true })
-        foreach (var deletedIndices in new[] { new[] { 0 }, new[] { 100 }, new[] { 599 }, new[] { 0, 100, 599 }, Enumerable.Range(0, 600).ToArray() })
+        foreach (var deletedIndices in new[]
+        {
+            new[] { 0 }, new[] { 100 }, new[] { 599 }, new[] { 0, 100, 599 },
+            Enumerable.Range(0, 600).Where(i => i != 50).ToArray(),
+            Enumerable.Range(0, 600).ToArray()
+        })
         {
             audit($"deleted rows disappear without walking down the list (async={asynchronous}; {string.Join(",", deletedIndices.Take(3))}; count={deletedIndices.Length})", () =>
             {
@@ -32,12 +37,13 @@ internal static partial class Program
                     var survivors = original.Where(item => !deleted.Contains(item)).ToArray();
                     grid.SelectedItems.Add(original[deletedIndices[0]]);
                     grid.SelectedItems.Add(original[50]); grid.SelectedItems.Add(original[250]);
-                    int moves = 0, removes = 0, adds = 0;
+                    int moves = 0, removes = 0, adds = 0, resets = 0;
                     vm.Items.CollectionChanged += (_, e) =>
                     {
                         if (e.Action == NotifyCollectionChangedAction.Move) moves++;
                         if (e.Action == NotifyCollectionChangedAction.Remove) removes++;
                         if (e.Action == NotifyCollectionChangedAction.Add) adds++;
+                        if (e.Action == NotifyCollectionChangedAction.Reset) resets++;
                         // Observe every intermediate state, not only the final correct ordering.
                         Assert(vm.Items.Where(deleted.Contains).SequenceEqual(original.Where(item => deleted.Contains(item) && vm.Items.Contains(item))),
                             "Deleted rows must retain their relative order until removal.");
@@ -52,8 +58,12 @@ internal static partial class Program
                         .Invoke(vm, [refreshed, CancellationToken.None]);
                     if (result is Task task) Run(task);
                     grid.UpdateLayout();
-                    Assert(moves == 0 && adds == 0 && removes == deleted.Count,
-                        $"Deletion should remove only deleted rows; observed {moves} moves, {adds} adds, {removes} removes.");
+                    // 非同期で大量の行をすべて消す場合は、Items.Clear() で一度だけ通知する。
+                    // 1行でも残る場合は、その行と選択を維持するため個別の削除通知が必要。
+                    bool bulkClear = asynchronous && original.Length > 500 && survivors.Length == 0;
+                    Assert(moves == 0 && adds == 0 && removes == (bulkClear ? 0 : deleted.Count) &&
+                        resets == (bulkClear ? 1 : 0),
+                        $"Unexpected deletion notifications: {moves} moves, {adds} adds, {removes} removes, {resets} resets.");
                     Assert(vm.Items.SequenceEqual(survivors) && vm.Items.All(item => item.Size == 42),
                         "Refresh must retain surviving row objects and update their metadata.");
                     Assert(grid.SelectedItems.Cast<FileSystemItem>().SequenceEqual(new[] { original[50], original[250] }.Where(item => !deleted.Contains(item))),
