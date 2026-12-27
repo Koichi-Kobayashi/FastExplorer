@@ -697,8 +697,7 @@ namespace FastExplorer.ShellContextMenu
             try
             {
                 var appDataPath = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "FastExplorer");
+                    global::FastExplorer.Services.SharedPersistence.DirectoryPath);
                 var settingsFilePath = Path.Combine(appDataPath, "window_settings.json");
 
                 if (File.Exists(settingsFilePath))

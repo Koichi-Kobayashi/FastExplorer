@@ -14,7 +14,7 @@ public sealed class TagDatabaseService
 
     private SqliteConnection Connection(SqliteOpenMode mode) => new(new SqliteConnectionStringBuilder
     {
-        DataSource = _path, Mode = mode, DefaultTimeout = _timeout
+        DataSource = _path, Mode = mode, DefaultTimeout = _timeout, ForeignKeys = true
     }.ToString());
 
     public Task<T> ReadAsync<T>(Func<SqliteConnection, CancellationToken, Task<T>> read, T missing,

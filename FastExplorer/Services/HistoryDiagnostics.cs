@@ -47,8 +47,7 @@ internal sealed class HistoryDiagnostics : EventSource
     private sealed class FileListener : EventListener
     {
         private readonly object _gate = new();
-        private readonly string _path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "FastExplorer", "logs", $"History-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}-{Environment.ProcessId}.jsonl");
+        private readonly string _path = Path.Combine(global::FastExplorer.Services.SharedPersistence.DirectoryPath, "logs", $"History-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}-{Environment.ProcessId}.jsonl");
         private int _written;
         internal FileListener() => EnableEvents(Log, EventLevel.Informational);
         protected override void OnEventWritten(EventWrittenEventArgs args)

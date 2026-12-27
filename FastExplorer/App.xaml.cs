@@ -60,10 +60,7 @@ namespace FastExplorer
 
                 // MSIX/Program Files 配下など、BaseDirectory は書き込み不可になり得るため、
                 // ユーザーごとの LocalAppData 配下へ出力する。
-                var logDir = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "FastExplorer",
-                    "logs");
+                var logDir = Path.Combine(SharedPersistence.DirectoryPath, "logs");
                 logging.AddProvider(new RollingFileLoggerProvider(new RollingFileLoggerOptions
                 {
                     LogDirectoryPath = logDir,
@@ -397,8 +394,7 @@ namespace FastExplorer
         {
             try
             {
-                var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                settingsFilePath ??= Path.Combine(localAppData, "FastExplorer", "window_settings.json");
+                settingsFilePath ??= Path.Combine(SharedPersistence.DirectoryPath, "window_settings.json");
                 var json = File.ReadAllText(settingsFilePath);
                 return System.Text.Json.JsonSerializer.Deserialize<Services.WindowSettings>(json, WindowSettingsService.ReadOptions);
             }
@@ -1238,6 +1234,7 @@ namespace FastExplorer
             StartupDirectoryPrefetch.Shared.Clear();
             // 終了時に現在のテーマを保存
             if (!WaitingForFirstShow) SaveCurrentTheme();
+            SharedPersistence.Flush();
 
             await _host.StopAsync();
 
@@ -1259,7 +1256,7 @@ namespace FastExplorer
                 {
                     var currentTheme = ApplicationThemeManager.GetAppTheme();
                     var settings = windowSettingsService.GetSettings();
-                    settings.Theme = currentTheme switch
+                    if (settings.Theme != "System") settings.Theme = currentTheme switch
                     {
                         ApplicationTheme.Light => "Light",
                         ApplicationTheme.Dark => "Dark",

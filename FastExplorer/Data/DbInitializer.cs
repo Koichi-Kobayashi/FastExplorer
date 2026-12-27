@@ -11,10 +11,7 @@ namespace FastExplorer.Data
     {
         public static string GetDbPath()
         {
-            return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "FastExplorer",
-                "data.db");
+            return Path.Combine(Services.SharedPersistence.DirectoryPath, "data.db");
         }
 
         public static async Task EnsureDatabaseAsync(CancellationToken ct = default)
@@ -22,7 +19,7 @@ namespace FastExplorer.Data
             var dbPath = GetDbPath();
             Directory.CreateDirectory(Path.GetDirectoryName(dbPath)!);
 
-            await using var conn = new SqliteConnection($"Data Source={dbPath}");
+            await using var conn = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = dbPath }.ToString());
             await conn.OpenAsync(ct).ConfigureAwait(false);
 
             await DbBootstrapper.EnsureDatabaseAsync(
@@ -70,6 +67,8 @@ namespace FastExplorer.Data
             var schemaVersion =
                 await GetMetaIntAsync(connection, "schema_version", tx, ct).ConfigureAwait(false);
 
+            if (schemaVersion is < 0 or > CurrentSchemaVersion)
+                throw new InvalidDataException("Unsupported Fast Explorer database version.");
             if (schemaVersion == 0)
             {
                 await CreateSchemaV1Async(connection, tx, ct).ConfigureAwait(false);

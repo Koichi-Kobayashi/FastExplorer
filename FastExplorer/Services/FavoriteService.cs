@@ -23,6 +23,7 @@ namespace FastExplorer.Services
         #region フィールド
 
         private readonly string _favoritesFilePath;
+        private System.Text.Json.Nodes.JsonArray _previous = new();
         private List<FavoriteItem> _favorites = new();
         private bool _preserveUnreadFavorites;
 
@@ -49,11 +50,11 @@ namespace FastExplorer.Services
                 RestoreFavorites(startupFile);
             else
                 LoadFavorites();
+            _previous = SharedPersistence.Favorites(_favorites);
         }
 
         private static string GetFavoritesFilePath() => Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "FastExplorer", "favorites.json");
+            SharedPersistence.DirectoryPath, "favorites.json");
 
         internal static Task<StartupFile> ReadForStartupAsync()
         {
@@ -232,23 +233,15 @@ namespace FastExplorer.Services
         private void SaveFavorites()
         {
             if (_preserveUnreadFavorites) return;
-            string? tempPath = null;
             try
             {
-                var json = JsonSerializer.Serialize(_favorites, new JsonSerializerOptions { WriteIndented = true });
-                tempPath = _favoritesFilePath + ".tmp." + Guid.NewGuid().ToString("N");
-                File.WriteAllText(tempPath, json);
-                File.Move(tempPath, _favoritesFilePath, overwrite: true);
+                var current = SharedPersistence.Favorites(_favorites);
+                var previous = _previous;
+                SharedPersistence.Submit(() => SharedPersistence.SaveFavorites(_favoritesFilePath, previous, current));
+                _previous = current;
             }
-            catch
-            {
-                // エラーハンドリング
-            }
-            finally
-            {
-                if (tempPath != null)
-                    try { File.Delete(tempPath); } catch (IOException) { } catch (UnauthorizedAccessException) { }
-            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+            { System.Diagnostics.Trace.WriteLine(e.Message); }
         }
 
         /// <summary>
@@ -407,4 +400,3 @@ namespace FastExplorer.Services
 
     }
 }
-

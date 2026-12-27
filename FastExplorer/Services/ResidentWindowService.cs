@@ -22,6 +22,18 @@ internal sealed class ResidentWindowService : IDisposable
     private Action<string?>? _firstShow;
     private ResidentActivation? _activation;
     private IResidentTray? _tray;
+    private StandbyLease? _lease;
+
+    private void Retire(StandbyLease owner)
+    {
+        if (_window.Dispatcher.HasShutdownStarted) return;
+        _ = _window.Dispatcher.InvokeAsync(() =>
+        {
+            // 要求が届くまでに復帰した、または次の待機に入った窓は終了しない。
+            if (_lease == owner && IsResident && !_window.IsVisible && !_updating && !_disposed && !_exitRequested)
+                RequestExit();
+        });
+    }
     private HwndSource? _source;
     private bool _exitRequested, _disposed, _updating;
     internal bool IsResident { get; private set; }
@@ -59,6 +71,9 @@ internal sealed class ResidentWindowService : IDisposable
         if (_disposed || _exitRequested || _updating || !_settings.GetSettings().KeepRunningInBackground) return false;
         try
         {
+            if (IsResident) return true;
+            _lease = StandbyLease.Claim(Retire);
+            if (_lease == null) return false;
             _tray ??= _createTray(_window, () => Restore(), RequestExit);
             if (!_tray.IsRegistered) { ReleaseResources(); return false; }
             _tray.RefreshPreview();
@@ -99,6 +114,8 @@ internal sealed class ResidentWindowService : IDisposable
     {
         if (_disposed || _updating || _exitRequested || !IsResident) return;
         _activation?.SetAvailable(false);
+        // 表示に戻ったら待機枠だけ返す。既存のトレイとプレビューは次回の非表示でも再利用する。
+        _lease?.Dispose(); _lease = null;
         IsResident = false;
         if (_firstShow is { } show)
         {
@@ -178,6 +195,7 @@ internal sealed class ResidentWindowService : IDisposable
     private void WindowClosed(object? sender, EventArgs e) => Dispose();
     private void ReleaseResources()
     {
+        _lease?.Dispose(); _lease = null;
         _activation?.Dispose(); _activation = null;
         _tray?.Dispose(); _tray = null;
         _source?.RemoveHook(WindowMessage); _source = null;

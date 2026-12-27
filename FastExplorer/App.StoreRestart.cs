@@ -31,8 +31,7 @@ public partial class App
         try
         {
             if (resuming && args.Length != 2) throw new ArgumentException("Invalid Store restart arguments.");
-            string directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "FastExplorer", "restart");
+            string directory = Path.Combine(global::FastExplorer.Services.SharedPersistence.DirectoryPath, "restart");
             if (resuming)
             {
                 _resumeTicket = new StoreRestartSession(directory, args[1]);

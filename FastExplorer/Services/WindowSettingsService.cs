@@ -93,6 +93,7 @@ namespace FastExplorer.Services
             Path.Combine(Path.GetDirectoryName(_settingsFilePath)!, "folder_column_widths.db"));
         internal Task FlushFolderColumnWidthsAsync() => _folderColumnWidths?.FlushAsync() ?? Task.CompletedTask;
         private WindowSettings _settings = new();
+        private System.Text.Json.Nodes.JsonObject _previous = new();
         private bool _hasPersistedWindowSettings;
         private bool _preserveUnreadSettings;
 
@@ -113,8 +114,7 @@ namespace FastExplorer.Services
         /// 必要性：起動前に App が読み込んだ設定を TakeStartupSettingsForService で受け取り、最初の GetSettings が即座に反映されるようにする。
         /// </summary>
         public WindowSettingsService()
-            : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "FastExplorer", "window_settings.json"), FastExplorer.App.TakeStartupSettingsForService())
+            : this(Path.Combine(SharedPersistence.DirectoryPath, "window_settings.json"), FastExplorer.App.TakeStartupSettingsForService())
         {
         }
 
@@ -133,6 +133,7 @@ namespace FastExplorer.Services
                 LoadSettings();
             }
             ValidateAndRepairSettings();
+            _previous = SharedPersistence.Snapshot(_settings);
             // Legacy settings remain readable; the native menu is now an explicit escape hatch.
             _settings.ContextMenuType = ContextMenuType.Custom;
             _settings.ContextMenuFavorites ??= new();
@@ -298,38 +299,18 @@ namespace FastExplorer.Services
             if (System.Windows.Application.Current is App { WaitingForFirstShow: true }) return;
             if (_preserveUnreadSettings)
                 throw new IOException("Unread window settings could not be backed up; refusing to overwrite the original.");
-            var identity = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(
-                Path.GetFullPath(_settingsFilePath).ToUpperInvariant()));
-            using var gate = new Mutex(false, @"Local\FastExplorer.SettingsWrite." + Convert.ToHexString(identity));
-            bool entered;
-            try { entered = gate.WaitOne(TimeSpan.FromSeconds(2)); }
-            catch (AbandonedMutexException) { entered = true; }
-            if (!entered) throw new IOException("Window settings are being saved by another window.");
-            var tempPath = _settingsFilePath + ".tmp." + Guid.NewGuid().ToString("N");
-            try
-            {
-                var options = new JsonSerializerOptions
-                {
-                    WriteIndented = true,
-                    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
-                };
-                var json = JsonSerializer.Serialize(_settings, options);
-                File.WriteAllText(tempPath, json);
-                File.Move(tempPath, _settingsFilePath, overwrite: true);
-            }
-            finally
-            {
-                try { File.Delete(tempPath); }
-                catch (IOException) { }
-                catch (UnauthorizedAccessException) { }
-                gate.ReleaseMutex();
-            }
+            var current = SharedPersistence.Snapshot(_settings);
+            bool visible = System.Windows.Application.Current is not App app || app.Resident?.IsResident != true;
+            var previous = _previous;
+            SharedPersistence.Submit(() => SharedPersistence.Save(_settingsFilePath, previous, current, visible));
+            _previous = current;
         }
 
         internal void ReloadBeforeFirstShow()
         {
             LoadSettings();
             ValidateAndRepairSettings();
+            _previous = SharedPersistence.Snapshot(_settings);
             _settings.ContextMenuType = ContextMenuType.Custom;
             _settings.ContextMenuFavorites ??= new();
         }
@@ -394,7 +375,16 @@ namespace FastExplorer.Services
             try
             {
                 var backupPath = _settingsFilePath + ".bak." + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "." + Guid.NewGuid().ToString("N");
-                File.Move(_settingsFilePath, backupPath);
+                SharedPersistence.Locked(_settingsFilePath, () =>
+                {
+                    // 読み込み失敗からロック取得までに別プロセスが直した設定は退避しない。
+                    try
+                    {
+                        _ = JsonSerializer.Deserialize<WindowSettings>(File.ReadAllText(_settingsFilePath), ReadOptions);
+                        _preserveUnreadSettings = true;
+                    }
+                    catch (JsonException) { File.Move(_settingsFilePath, backupPath); }
+                });
             }
             catch
             {

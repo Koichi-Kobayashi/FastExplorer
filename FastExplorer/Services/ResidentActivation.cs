@@ -137,6 +137,8 @@ internal sealed class ResidentActivation : IDisposable
         using var identity = WindowsIdentity.GetCurrent();
         using var process = Process.GetCurrentProcess();
         string key = identity.User?.Value + "|" + process.SessionId + "|" + Environment.ProcessPath?.ToUpperInvariant();
+        if (Environment.GetEnvironmentVariable("FAST_EXPLORER_SETTINGS_DIR") is { } profile)
+            key += "|" + Path.GetFullPath(profile).ToUpperInvariant();
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..24];
     }
     internal static IDisposable? ReservePrewarm()

@@ -41,6 +41,13 @@ public partial class App
     private void InitializeResident()
     {
         if (MainWindow is not MainWindow window) return;
+        window.ContentRendered += Ready;
+        void Ready(object? sender, EventArgs e)
+        {
+            if (!window.IsVisible || WaitingForFirstShow) return;
+            window.ContentRendered -= Ready;
+            StandbyLease.Ready();
+        }
         var settings = (WindowSettingsService)Services.GetService(typeof(WindowSettingsService))!;
         ExplorerPageViewModel Page() => (ExplorerPageViewModel)Services.GetService(typeof(ExplorerPageViewModel))!;
         Resident = new ResidentWindowService(window, settings, paused => Page().SetWindowSuspended(paused), path => NavigateResident(window, Page(), path),

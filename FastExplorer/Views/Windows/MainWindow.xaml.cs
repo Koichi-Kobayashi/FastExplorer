@@ -543,6 +543,12 @@ public partial class MainWindow : INavigationWindow
             base.OnClosing(e);
             return;
         }
+        // 待機に入る直前に保存済み。別の実装に引き継ぐときは古い画面や履歴を再保存しない。
+        if (Application.Current is App { Resident.IsResident: true })
+        {
+            base.OnClosing(e);
+            return;
+        }
         // ウィンドウサイズと位置、テーマを一度のGetSettings呼び出しで保存（最適化）
         try
         {
@@ -563,7 +569,7 @@ public partial class MainWindow : INavigationWindow
             
             // 現在のテーマを保存（switch式で高速化）
             var currentTheme = ApplicationThemeManager.GetAppTheme();
-            settings.Theme = currentTheme switch
+            if (settings.Theme != "System") settings.Theme = currentTheme switch
             {
                 ApplicationTheme.Light => "Light",
                 ApplicationTheme.Dark => "Dark",
