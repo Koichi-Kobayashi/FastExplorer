@@ -50,6 +50,14 @@ internal readonly record struct FileIdentity(uint Volume, ulong Index)
 
     internal bool Matches(string path) => Capture(path) is { } current && current == this;
 
+    internal static SafeFileHandle OpenPinned(string path, bool followLinks, bool shareWrite)
+    {
+        const uint readAttributes = 0x80, shareReadWrite = 3, openExisting = 3;
+        const uint backupSemantics = 0x02000000, openReparsePoint = 0x00200000;
+        return CreateFile(NativePath(path), readAttributes, shareWrite ? shareReadWrite : 1u, IntPtr.Zero,
+            openExisting, backupSemantics | (followLinks ? 0u : openReparsePoint), IntPtr.Zero);
+    }
+
     internal static bool CanAddChildren(string directory, bool files, bool folders)
     {
         const uint addFile = 2, addSubdirectory = 4, backupSemantics = 0x02000000;

@@ -323,6 +323,13 @@ public partial class ExplorerViewModel
                         ScheduleRefresh();
                         return null;
                     }
+                    if (removalIndex >= 500 && newItems.Count == 0)
+                    {
+                        // There are no surviving rows to preserve. Clearing once avoids
+                        // thousands of selection changes for an emptied file list.
+                        Items.Clear();
+                        return true;
+                    }
                     var budget = Stopwatch.StartNew(); int count = 0;
                     // 並べ替えより先に消えた行を除去し、削除対象が末尾へ押し出されるのを防ぐ。
                     // 大量削除も通常の更新と同じ時間枠に収め、入力を処理できるようにする。

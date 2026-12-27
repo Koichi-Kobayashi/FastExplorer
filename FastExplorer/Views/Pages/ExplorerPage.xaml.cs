@@ -3494,42 +3494,10 @@ namespace FastExplorer.Views.Pages
             // Deleteキーで削除確認ダイアログを表示
             if (e.Key == Key.Delete)
             {
-                // テキストボックスにフォーカスがある場合は処理しない
-                var source = e.OriginalSource;
-                if (source is TextBox or System.Windows.Controls.RichTextBox)
-                    return;
-
-                // リネーム中の場合は処理しない
-                if (_isRenaming)
-                    return;
-
-                // フォーカス周辺から DataGrid / ListView を拾う
-                var focused = Keyboard.FocusedElement as DependencyObject;
-
-                // DataGrid優先
-                var dataGridCell = focused as DataGridCell
-                                   ?? VirtualTreeUtil.FindAncestor<DataGridCell>(focused);
-                var dataGrid = dataGridCell != null
-                    ? VirtualTreeUtil.FindAncestor<DataGrid>(dataGridCell)
-                    : (focused as DataGrid ?? VirtualTreeUtil.FindAncestor<DataGrid>(focused));
-
-                if (dataGrid != null)
-                {
-                    HandleDeleteKey(dataGrid);
-                    e.Handled = true;
-                    return;
-                }
-
-                // DataGridが無いなら ListView を拾う
-                var listView = focused as ListView
-                               ?? VirtualTreeUtil.FindAncestor<ListView>(focused);
-
-                if (listView != null)
-                {
-                    HandleDeleteKey(listView);
-                    e.Handled = true;
-                    return;
-                }
+                var fileList = GetFileList(Keyboard.FocusedElement as DependencyObject);
+                if (fileList is DataGrid grid) HandleDeleteKey(e, grid, grid.SelectedItems);
+                if (fileList is ListView list) HandleDeleteKey(e, list, list.SelectedItems);
+                return;
             }
 
             // F2キーでリネームを開始
@@ -3981,15 +3949,8 @@ namespace FastExplorer.Views.Pages
             // Deleteキーで削除確認ダイアログを表示
             if (e.Key == Key.Delete)
             {
-                if (listView != null)
-                {
-                    HandleDeleteKey(listView);
-                }
-                else if (dataGrid != null)
-                {
-                    HandleDeleteKey(dataGrid);
-                }
-                e.Handled = true;
+                if (listView != null) HandleDeleteKey(e, listView, listView.SelectedItems);
+                else if (dataGrid != null) HandleDeleteKey(e, dataGrid, dataGrid.SelectedItems);
                 return;
             }
 
@@ -4407,83 +4368,32 @@ namespace FastExplorer.Views.Pages
         /// <summary>
         /// Deleteキーが押されたときの処理を行います
         /// </summary>
-        /// <param name="listView">対象のListView</param>
-        private async void HandleDeleteKey(ListView listView)
+        private async void HandleDeleteKey(KeyEventArgs e, FrameworkElement list, System.Collections.IEnumerable selection)
         {
-            ExplorerTab? targetTab = null;
-
-            if (ViewModel.IsSplitPaneEnabled)
-            {
-                // 分割ペインモードの場合、フォーカスがあるListViewがどのペインに属しているかを判定
-                var pane = GetPaneForElement(listView);
-                if (pane == 0)
-                {
-                    // 左ペイン
-                    targetTab = ViewModel.SelectedLeftPaneTab;
-                }
-                else if (pane == 2)
-                {
-                    // 右ペイン
-                    targetTab = ViewModel.SelectedRightPaneTab;
-                }
-                else
-                {
-                    // 判定できない場合は、GetActiveTab()を使用
-                    targetTab = GetActiveTab();
-                }
-            }
-            else
-            {
-                // 通常モード
-                targetTab = ViewModel.SelectedTab;
-            }
-
-            if (targetTab?.ViewModel == null)
+            if (e.Handled || _isRenaming || IsTextInput(e.OriginalSource as DependencyObject) ||
+                !ReferenceEquals(GetFileList(Keyboard.FocusedElement as DependencyObject), list) ||
+                list.DataContext is not ExplorerTab tab)
                 return;
 
-            // ViewModelのDeleteItemsCommandを実行
-            // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
-            var command = targetTab.ViewModel.DeleteItemsCommand;
-            if (command.CanExecute(null)) await command.ExecuteAsync(null);
-        }
-
-        private async void HandleDeleteKey(DataGrid dataGrid)
-        {
-            ExplorerTab? targetTab = null;
-
+            var modifiers = Keyboard.Modifiers;
+            if (modifiers is not (ModifierKeys.None or ModifierKeys.Shift)) return;
             if (ViewModel.IsSplitPaneEnabled)
             {
-                // 分割ペインモードの場合、フォーカスがあるDataGridがどのペインに属しているかを判定
-                var pane = GetPaneForElement(dataGrid);
-                if (pane == 0)
-                {
-                    // 左ペイン
-                    targetTab = ViewModel.SelectedLeftPaneTab;
-                }
-                else if (pane == 2)
-                {
-                    // 右ペイン
-                    targetTab = ViewModel.SelectedRightPaneTab;
-                }
-                else
-                {
-                    // 判定できない場合は、GetActiveTab()を使用
-                    targetTab = GetActiveTab();
-                }
+                int pane = GetPaneForElement(list);
+                if (pane is not (0 or 2) ||
+                    !ReferenceEquals(tab, pane == 0 ? ViewModel.SelectedLeftPaneTab : ViewModel.SelectedRightPaneTab))
+                    return;
+                ViewModel.ActivePane = pane;
             }
-            else
-            {
-                // 通常モード
-                targetTab = ViewModel.SelectedTab;
-            }
+            else if (!ReferenceEquals(tab, ViewModel.SelectedTab)) return;
+            e.Handled = true;
 
-            if (targetTab?.ViewModel == null)
-                return;
+            var command = tab.ViewModel.DeleteItemsCommand;
+            if (e.IsRepeat || !command.CanExecute(null)) return;
+            var items = selection.OfType<FileSystemItem>().ToList();
+            if (items.Count == 0) return;
 
-            // ViewModelのDeleteItemsCommandを実行
-            // FileSystemWatcherが自動的にタブを更新するため、明示的なリフレッシュは不要
-            var command = targetTab.ViewModel.DeleteItemsCommand;
-            if (command.CanExecute(null)) await command.ExecuteAsync(null);
+            await command.ExecuteAsync(modifiers == ModifierKeys.Shift ? new PermanentDeleteSelection(items) : items);
         }
 
         /// <summary>

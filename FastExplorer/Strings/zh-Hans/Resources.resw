@@ -213,6 +213,27 @@
   <data name="DeleteConfirmMessageMultiple" xml:space="preserve">
     <value>是否删除 {0} 个项目？</value>
   </data>
+  <data name="ShiftDeleteTitleFile" xml:space="preserve">
+    <value>永久删除文件</value>
+  </data>
+  <data name="ShiftDeleteTitleFolder" xml:space="preserve">
+    <value>永久删除文件夹</value>
+  </data>
+  <data name="ShiftDeleteTitleMultiple" xml:space="preserve">
+    <value>永久删除项目</value>
+  </data>
+  <data name="ShiftDeleteMessageFile" xml:space="preserve">
+    <value>要永久删除“{0}”吗？</value>
+  </data>
+  <data name="ShiftDeleteMessageFolder" xml:space="preserve">
+    <value>要永久删除“{0}”及其内容吗？</value>
+  </data>
+  <data name="ShiftDeleteMessageMultiple" xml:space="preserve">
+    <value>要永久删除所选的 {0} 个项目吗？</value>
+  </data>
+  <data name="ShiftDeleteWarning" xml:space="preserve">
+    <value>此操作无法撤消。</value>
+  </data>
   <data name="DeleteConfirmTitle" xml:space="preserve">
     <value>删除确认</value>
   </data>

@@ -583,6 +583,66 @@ namespace FastExplorer.Services
             catch { return false; }
         }
 
+        internal List<DeleteTarget> DeletePermanently(DeleteTarget[] targets, ICollection<string> changedPaths)
+        {
+            var failed = new List<DeleteTarget>();
+            // A directory listing usually selects numerous items in the same parent.
+            // Keep that verified parent open once while deleting its selected entries.
+            foreach (var group in targets.GroupBy(target => target.Location))
+            {
+                using var parents = group.Key?.TryPinParents();
+                foreach (var target in group)
+                    if (parents == null || !DeletePermanentTarget(target, changedPaths)) failed.Add(target);
+            }
+            return failed;
+        }
+
+        private static bool DeletePermanentTarget(DeleteTarget target, ICollection<string> changedPaths)
+        {
+            try
+            {
+                if (target.Identity is not { } identity) return false;
+                using (var item = CopyDeletionLease.OpenForPermanentDeletion(target.FullPath))
+                {
+                    if (item.Entry is not { } entry || entry.Identity != identity ||
+                        entry.Attributes.HasFlag(FileAttributes.Directory) != target.IsDirectory) return false;
+
+                    // Reconcile the root even when only some of its children were removed.
+                    changedPaths.Add(target.FullPath);
+                    DeleteTree(target.FullPath, item, entry.Attributes);
+                }
+                return IsPathAbsent(target.FullPath);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            {
+                return false;
+            }
+        }
+
+        private static void DeleteTree(string path, CopyDeletionLease item, FileAttributes attributes)
+        {
+            // The directory stays open without delete sharing while its children are visited.
+            if (attributes.HasFlag(FileAttributes.Directory) && !attributes.HasFlag(FileAttributes.ReparsePoint))
+            {
+                bool failed = false;
+                foreach (var childPath in Directory.EnumerateFileSystemEntries(path))
+                {
+                    try
+                    {
+                        using var child = CopyDeletionLease.OpenForPermanentDeletion(childPath);
+                        var entry = child.Entry ?? throw new IOException();
+                        DeleteTree(childPath, child, entry.Attributes);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+                    {
+                        failed = true;
+                    }
+                }
+                if (failed) throw new IOException();
+            }
+            item.DeletePermanently();
+        }
+
         /// <summary>
         /// フォルダーをゴミ箱に移動します（リトライ機能付き）
         /// </summary>

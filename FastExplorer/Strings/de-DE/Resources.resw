@@ -213,6 +213,27 @@
   <data name="DeleteConfirmMessageMultiple" xml:space="preserve">
     <value>{0} Elemente löschen?</value>
   </data>
+  <data name="ShiftDeleteTitleFile" xml:space="preserve">
+    <value>Datei endgültig löschen</value>
+  </data>
+  <data name="ShiftDeleteTitleFolder" xml:space="preserve">
+    <value>Ordner endgültig löschen</value>
+  </data>
+  <data name="ShiftDeleteTitleMultiple" xml:space="preserve">
+    <value>Elemente endgültig löschen</value>
+  </data>
+  <data name="ShiftDeleteMessageFile" xml:space="preserve">
+    <value>„{0}“ endgültig löschen?</value>
+  </data>
+  <data name="ShiftDeleteMessageFolder" xml:space="preserve">
+    <value>„{0}“ und den gesamten Inhalt endgültig löschen?</value>
+  </data>
+  <data name="ShiftDeleteMessageMultiple" xml:space="preserve">
+    <value>Die {0} ausgewählten Elemente endgültig löschen?</value>
+  </data>
+  <data name="ShiftDeleteWarning" xml:space="preserve">
+    <value>Diese Aktion kann nicht rückgängig gemacht werden.</value>
+  </data>
   <data name="DeleteConfirmTitle" xml:space="preserve">
     <value>Löschen bestätigen</value>
   </data>

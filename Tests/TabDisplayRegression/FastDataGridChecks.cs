@@ -210,6 +210,8 @@ internal static partial class Program
                 return Task.FromResult(false);
             };
             recycle.SelectedIndex = 0;
+            Keyboard.Focus(recycle);
+            Pump();
             var delete = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(recycle)!, 0, Key.Delete)
                 { RoutedEvent = Keyboard.PreviewKeyDownEvent };
             recycle.RaiseEvent(delete);

@@ -11,6 +11,9 @@ public partial class ExplorerViewModel
     internal Func<string, Task<bool>>? ConfirmRecycleBinDeletionOverride { get; set; }
 
     internal Task DeleteRecycleBinItemsAsync(IReadOnlyList<FileSystemItem> items)
+        => DeleteRecycleBinSelectionAsync(items, shiftDelete: false);
+
+    private Task DeleteRecycleBinSelectionAsync(IReadOnlyList<FileSystemItem> items, bool shiftDelete)
     {
         if (items.Count == 0) return Task.CompletedTask;
         var service = App.Services.GetService(typeof(RecycleBinService)) as RecycleBinService;
@@ -20,10 +23,10 @@ public partial class ExplorerViewModel
         return service == null ? Task.CompletedTask :
             ProcessRecycleBinItemsAsync(items, this,
                 (path, date) => service.DeleteFromRecycleBinAsync(path, date, showConfirmation: false),
-                beforeOperation: () => ConfirmRecycleBinDeletionAsync(message));
+                beforeOperation: () => ConfirmRecycleBinDeletionAsync(message, shiftDelete ? DeleteTarget.Snapshot(items) : null));
     }
 
-    private async Task<bool> ConfirmRecycleBinDeletionAsync(string message)
+    private async Task<bool> ConfirmRecycleBinDeletionAsync(string message, DeleteTarget.Selection[]? selection)
     {
         if (ConfirmRecycleBinDeletionOverride is { } confirm) return await confirm(message);
         var dispatcher = Application.Current?.Dispatcher;
@@ -32,7 +35,7 @@ public partial class ExplorerViewModel
         {
             var owner = Application.Current?.MainWindow;
             owner?.Activate();
-            var dialog = new Wpf.Ui.Controls.MessageBox
+            var dialog = selection != null ? new PermanentDeleteConfirmation(selection) : new Wpf.Ui.Controls.MessageBox
             {
                 Title = LocalizationHelper.GetString("DeleteConfirmTitle"),
                 Content = message,
@@ -41,6 +44,7 @@ public partial class ExplorerViewModel
                 DefaultFocusedButton = Wpf.Ui.Controls.MessageBoxButton.Close,
                 Owner = owner
             };
+            dialog.Owner = owner;
             return await dialog.ShowCenteredAsync();
         });
         return await result == Wpf.Ui.Controls.MessageBoxResult.Primary;

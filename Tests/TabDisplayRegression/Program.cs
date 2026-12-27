@@ -69,7 +69,11 @@ internal static partial class Program
         {
             Exception? navigationFailure = null;
             var service = FakeService(Path.Combine(root, "settings.json"));
-            if (args.Contains("--fast-data-grid-trial-only"))
+            if (args.Contains("--permanent-delete-only"))
+            {
+                CheckPermanentDeleteDialogs(app, service, root, args);
+            }
+            else if (args.Contains("--fast-data-grid-trial-only"))
             {
                 CheckFastDataGridDetails(app, service, root);
             }
@@ -658,13 +662,8 @@ internal static partial class Program
         }
     }
 
-    private static WindowSettingsService FakeService(string path)
-    {
-        var service = (WindowSettingsService)RuntimeHelpers.GetUninitializedObject(typeof(WindowSettingsService));
-        SetField(service, "_settingsFilePath", path);
-        SetField(service, "_settings", new WindowSettings());
-        return service;
-    }
+    // 一時ファイルを指定して、差分保存に必要な初期状態も本体と同じ手順で作る。
+    private static WindowSettingsService FakeService(string path) => new(path);
 
     private static void CheckTooltip()
     {
