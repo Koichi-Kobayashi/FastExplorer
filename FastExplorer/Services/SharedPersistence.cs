@@ -69,10 +69,30 @@ internal static class SharedPersistence
     internal static JsonObject Snapshot(WindowSettings value) => JsonNode.Parse(JsonSerializer.Serialize(value, Write))!.AsObject();
     internal static JsonArray Favorites(IEnumerable<Models.FavoriteItem> value) => JsonNode.Parse(JsonSerializer.Serialize(value, Write))!.AsArray();
 
+    internal static string ReadUnderGate(string path) => Retry(() =>
+    {
+        using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    });
+
+    private static void Publish(string tmp, string file, bool replace)
+    {
+        // 通常は同じディレクトリ内の移動だけで公開する。外部の読み手がいる場合は置換を試す。
+        try
+        {
+            File.Move(tmp, file, overwrite: replace);
+            return;
+        }
+        catch (UnauthorizedAccessException ex) when (replace && (ex.HResult & 0xffff) == 5) { }
+        catch (IOException ex) when (replace && (ex.HResult & 0xffff) is 32 or 33) { }
+        Retry(() => { File.Replace(tmp, file, null); return true; });
+    }
+
     private static void Update(string file, Func<JsonNode?, JsonNode> edit) => Locked(file, () =>
     {
         JsonNode? disk;
-        try { disk = JsonNode.Parse(Retry(() => File.ReadAllText(file)), null, Read) ?? throw new JsonException(); }
+        try { disk = JsonNode.Parse(ReadUnderGate(file), null, Read) ?? throw new JsonException(); }
         catch (FileNotFoundException) { disk = null; }
         var original = disk?.DeepClone();
         var next = edit(disk);
@@ -85,12 +105,7 @@ internal static class SharedPersistence
                 JsonSerializer.Serialize(stream, next, Write);
                 stream.Flush(true);
             }
-            Retry(() =>
-            {
-                if (original == null) File.Move(tmp, file);
-                else File.Replace(tmp, file, null);
-                return true;
-            });
+            Publish(tmp, file, original != null);
         }
         finally
         {
@@ -130,8 +145,10 @@ internal static class SharedPersistence
         return current?.DeepClone();
     }
 
+    private static readonly string[] Placement = ["Width", "Height", "Left", "Top", "State"];
+    private static readonly string[] Palette = ["ThemeColorName", "ThemeColorCode", "ThemeSecondaryColorCode", "ThemeThirdColorCode"];
     private static readonly string[] Session = [
-        "Width","Height","Left","Top","State","IsSplitPaneEnabled",
+        "IsSplitPaneEnabled",
         "TabPaths","TabLocks","TabGroupIds","TabGroups","SelectedTabIndex",
         "LeftPaneTabPaths","LeftPaneTabLocks","LeftPaneTabGroupIds","LeftPaneTabGroups","SelectedLeftPaneTabIndex",
         "RightPaneTabPaths","RightPaneTabLocks","RightPaneTabGroupIds","RightPaneTabGroups","SelectedRightPaneTabIndex",
@@ -141,17 +158,30 @@ internal static class SharedPersistence
     internal static void Save(string file, JsonObject old, JsonObject now, bool allowSession) => Update(file, node =>
     {
         var latest = node?.AsObject() ?? new JsonObject();
-        var model = latest.Deserialize<WindowSettings>(WindowSettingsService.ReadOptions) ?? throw new JsonException();
-        var disk = Snapshot(model);
         bool Changed(string key) => !JsonNode.DeepEquals(now[key], old[key]);
+        // 配置だけを変えた窓とタブだけを変えた窓の保存を両立させる。
+        // ディスクの型付きスナップショットは復元情報の競合判定が必要なときだけ作る。
+        JsonObject? disk = null;
+        bool UnchangedOnDisk(string[] keys)
+        {
+            if (node == null) return true;
+            disk ??= Snapshot(latest.Deserialize<WindowSettings>(WindowSettingsService.ReadOptions) ?? throw new JsonException());
+            return keys.All(key => JsonNode.DeepEquals(old[key], disk[key]));
+        }
+        bool placement = allowSession && Placement.Any(Changed) && UnchangedOnDisk(Placement);
+        bool palette = Palette.Any(Changed);
         var active = now["IsSplitPaneEnabled"]!.GetValue<bool>() ? "LeftPaneTabPaths" : "TabPaths";
         bool replace = allowSession && Session.Any(Changed) && now[active] is JsonArray {Count: > 0}
             && (active == "TabPaths" || now["RightPaneTabPaths"] is JsonArray {Count: > 0})
-            && (node == null || Session.All(k => JsonNode.DeepEquals(old[k], disk[k])));
+            && UnchangedOnDisk(Session);
         foreach (var (key, value) in now)
         {
             if (key is "QuickAccessFolderUsages" or "QuickAccessRecentFolderPaths") continue;
-            if (Session.Contains(key) ? !replace && node != null : !Changed(key) && node != null) continue;
+            bool write = Session.Contains(key) ? replace
+                : Placement.Contains(key) ? placement || (node == null && allowSession)
+                : Palette.Contains(key) ? palette || node == null
+                : Changed(key) || node == null;
+            if (!write) continue;
             latest[key] = Overlay(old[key], value, latest[key], key);
         }
         if (node == null || Changed("QuickAccessFolderUsages"))
@@ -163,12 +193,13 @@ internal static class SharedPersistence
                 var previous = old["QuickAccessFolderUsages"]!.AsArray().FirstOrDefault(Match);
                 var found = usages.FirstOrDefault(Match);
                 if (found == null) { if (previous == null || node == null) usages.Add(item.DeepClone().AsObject()); continue; }
-                long delta = item["AccessCount"]!.GetValue<int>() - (previous?["AccessCount"]?.GetValue<int>() ?? 0);
+                long delta = (long)item["AccessCount"]!.GetValue<int>() - (previous?["AccessCount"]?.GetValue<int>() ?? 0);
                 found["AccessCount"] = Math.Clamp((found["AccessCount"]?.GetValue<int>() ?? 0) + Math.Max(0, delta), 0, int.MaxValue);
                 found["LastAccessedUtcTicks"] = Math.Max(found["LastAccessedUtcTicks"]?.GetValue<long>() ?? 0, item["LastAccessedUtcTicks"]!.GetValue<long>());
             }
             var ordered = usages.OrderByDescending(x => x["AccessCount"]?.GetValue<long>()).ThenByDescending(x => x["LastAccessedUtcTicks"]?.GetValue<long>())
-                .Take(Math.Max(1, latest["QuickAccessRecentFoldersMaxCount"]?.GetValue<int>() ?? 10)).ToArray();
+                .ThenBy(x => x["Path"]?.ToString(), StringComparer.OrdinalIgnoreCase)
+                .Take(Math.Clamp(latest["QuickAccessRecentFoldersMaxCount"]?.GetValue<int>() ?? 10, 1, 10)).ToArray();
             latest["QuickAccessFolderUsages"] = new JsonArray(ordered);
             latest["QuickAccessRecentFolderPaths"] = ordered.Length == 0 ? now["QuickAccessRecentFolderPaths"]?.DeepClone()
                 : new JsonArray(ordered.Select(row => row["Path"]?.DeepClone()).ToArray());

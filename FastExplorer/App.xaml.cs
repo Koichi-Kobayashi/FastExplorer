@@ -395,7 +395,7 @@ namespace FastExplorer
             try
             {
                 settingsFilePath ??= Path.Combine(SharedPersistence.DirectoryPath, "window_settings.json");
-                var json = File.ReadAllText(settingsFilePath);
+                var json = WindowSettingsService.ReadSettingsText(settingsFilePath);
                 return System.Text.Json.JsonSerializer.Deserialize<Services.WindowSettings>(json, WindowSettingsService.ReadOptions);
             }
             catch
