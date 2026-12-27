@@ -94,6 +94,7 @@ namespace FastExplorer.Services
         internal Task FlushFolderColumnWidthsAsync() => _folderColumnWidths?.FlushAsync() ?? Task.CompletedTask;
         private WindowSettings _settings = new();
         private System.Text.Json.Nodes.JsonObject _previous = new();
+        private bool _published;
         private bool _hasPersistedWindowSettings;
         private bool _preserveUnreadSettings;
 
@@ -301,13 +302,20 @@ namespace FastExplorer.Services
                 throw new IOException("Unread window settings could not be backed up; refusing to overwrite the original.");
             var current = SharedPersistence.Snapshot(_settings);
             bool visible = System.Windows.Application.Current is not App app || app.Resident?.IsResident != true;
-            var previous = _previous;
-            SharedPersistence.Submit(() => SharedPersistence.Save(_settingsFilePath, previous, current, visible));
-            _previous = current;
+            SharedPersistence.Submit(() =>
+            {
+                // 同じ内容の再保存を省く。失敗した保存は基準にせず次の要求で再試行する。
+                if (_published && System.Text.Json.Nodes.JsonNode.DeepEquals(_previous, current)
+                    && File.Exists(_settingsFilePath)) return;
+                SharedPersistence.Save(_settingsFilePath, _previous, current, visible);
+                _previous = current;
+                _published = true;
+            });
         }
 
         internal void ReloadBeforeFirstShow()
         {
+            _published = false;
             LoadSettings();
             ValidateAndRepairSettings();
             _previous = SharedPersistence.Snapshot(_settings);
@@ -321,23 +329,22 @@ namespace FastExplorer.Services
         /// </summary>
         private void LoadSettings()
         {
+            string? json = null;
             try
             {
-                if (!File.Exists(_settingsFilePath))
-                {
-                    _settings = new WindowSettings();
-                    _hasPersistedWindowSettings = false;
-                    return;
-                }
-
-                var json = File.ReadAllText(_settingsFilePath);
+                json = ReadSettingsText(_settingsFilePath);
                 _settings = JsonSerializer.Deserialize<WindowSettings>(json, ReadOptions) ?? new WindowSettings();
                 _hasPersistedWindowSettings = true;
+            }
+            catch (FileNotFoundException)
+            {
+                _settings = new WindowSettings();
+                _hasPersistedWindowSettings = false;
             }
             catch (JsonException)
             {
                 // JSON のパースに失敗した場合は破損の可能性が高いためバックアップしてデフォルトで再開
-                BackupCorruptedSettingsFile();
+                BackupCorruptedSettingsFile(json);
                 _settings = new WindowSettings();
                 _hasPersistedWindowSettings = false;
             }
@@ -367,23 +374,28 @@ namespace FastExplorer.Services
                 _settings.QuickAccessFolderUsages = new List<QuickAccessFolderUsage>();
         }
 
-        /// <summary>
-        /// 破損した設定ファイルをバックアップして、次回からデフォルトで起動できるようにします。
-        /// </summary>
-        private void BackupCorruptedSettingsFile()
+        internal static string ReadSettingsText(string path)
+        {
+            // 置換中の一時的なファイル不在を初回起動と誤認しない。
+            string json = string.Empty;
+            SharedPersistence.Locked(path, () => json = SharedPersistence.ReadUnderGate(path));
+            return json;
+        }
+
+        private void BackupCorruptedSettingsFile(string? original)
         {
             try
             {
                 var backupPath = _settingsFilePath + ".bak." + DateTime.Now.ToString("yyyyMMdd_HHmmss") + "." + Guid.NewGuid().ToString("N");
                 SharedPersistence.Locked(_settingsFilePath, () =>
                 {
-                    // 読み込み失敗からロック取得までに別プロセスが直した設定は退避しない。
-                    try
+                    // 解析に失敗した内容だけを退避する。読み込み後の別プロセスの変更は保護する。
+                    if (SharedPersistence.ReadUnderGate(_settingsFilePath) != original)
                     {
-                        _ = JsonSerializer.Deserialize<WindowSettings>(File.ReadAllText(_settingsFilePath), ReadOptions);
                         _preserveUnreadSettings = true;
+                        return;
                     }
-                    catch (JsonException) { File.Move(_settingsFilePath, backupPath); }
+                    File.Move(_settingsFilePath, backupPath);
                 });
             }
             catch
