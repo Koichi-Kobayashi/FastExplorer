@@ -8,6 +8,7 @@ public partial class ExplorerPageViewModel
     {
         if (!System.IO.Directory.Exists(path)) return;
         var tab = CreateTabInternal(path);
+        if (tab.ViewModel.IsNavigationPending) tab.Title = GetTabTitleFromPath(path);
         AddOpenedFolderTab(tab, sourceTab != null && RightPaneTabs.Contains(sourceTab));
     }
 
