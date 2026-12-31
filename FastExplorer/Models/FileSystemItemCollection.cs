@@ -19,9 +19,16 @@ internal sealed class FileSystemItemCollection : ObservableCollection<FileSystem
     {
         CheckReentrancy();
         // 移動先を公開するまで旧一覧を維持し、途中の空表示や段階的な描画を避ける。
-        if (Items is List<FileSystemItem> list) list.EnsureCapacity(snapshot.Count);
-        Items.Clear();
-        foreach (var item in snapshot) Items.Add(item);
+        if (Items is List<FileSystemItem> list)
+        {
+            list.Clear();
+            list.AddRange(snapshot);
+        }
+        else
+        {
+            Items.Clear();
+            foreach (var item in snapshot) Items.Add(item);
+        }
         OnPropertyChanged(new PropertyChangedEventArgs(nameof(Count)));
         OnPropertyChanged(new PropertyChangedEventArgs("Item[]"));
         OnCollectionChanged(reordered ? ReorderNotification : new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));

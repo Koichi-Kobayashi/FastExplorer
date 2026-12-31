@@ -1103,10 +1103,14 @@ namespace FastExplorer.ViewModels.Pages
             // キャンセルされた場合は処理を中断
             if (cancellationToken.IsCancellationRequested) return false;
 
-            // 超高速化：IEnumerableを直接Listに変換（メモリ割り当てを削減）
-            // リストの容量を事前に確保（平均的なディレクトリサイズを想定、1024に増やしてメモリ再割り当てを削減）
+            // ローカル列挙と取得済みの先読み結果はこの移動専用。他のローダーの共有結果はコピーする。
             List<FileSystemItem> itemList;
-            if (fileItems is ICollection<FileSystemItem> collection)
+            if (!isNetworkContainer && !isShellPath && !isTagPath && !isRemoteDirectory &&
+                fileItems is List<FileSystemItem> owned)
+            {
+                itemList = owned;
+            }
+            else if (fileItems is ICollection<FileSystemItem> collection)
             {
                 // 既にコレクションの場合は容量を事前に確保
                 itemList = new List<FileSystemItem>(collection.Count);
